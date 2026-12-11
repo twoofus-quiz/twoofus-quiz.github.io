@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How well do you know each other?</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#150e17">
+<meta name="description" content="A two-minute pass-the-phone quiz for two people. Answer about yourself, then guess each other.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231b1020'/%3E%3Ccircle cx='24' cy='32' r='9' fill='%23FF8A5B'/%3E%3Ccircle cx='40' cy='32' r='9' fill='%23FFC46B' fill-opacity='.85'/%3E%3C/svg%3E">
+<style>
+:root{
+  --accent:#FF8A5B; --accent-2:#FFC46B;
+  --ink:#FFF5EC; --muted:rgba(255,245,236,.62); --dim:rgba(255,245,236,.38);
+  --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.10);
+  --line:rgba(255,255,255,.11); --good:#7BE0A3; --bad:#FF8095;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:#150e17;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;
+  touch-action:manipulation;overscroll-behavior:none;
+}
+#bg{position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(115% 68% at 50% -12%,#4a2440 0,rgba(74,36,64,0) 62%),
+             radial-gradient(85% 52% at 88% 112%,#4d261f 0,rgba(77,38,31,0) 58%),
+             linear-gradient(180deg,#1b1020 0,#140d16 100%)}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 20px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.brand{flex:0 0 auto;height:40px;display:flex;align-items:center;justify-content:center;position:relative}
+.brand .mark{display:flex;align-items:center;gap:9px}
+.brand .word{font-size:11.5px;font-weight:650;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,245,236,.80)}
+.brand img{height:20px;width:auto;display:block;border-radius:4px}
+.brand .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.sound{position:absolute;right:-8px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;
+  background:none;padding:0;display:flex;align-items:center;justify-content:center;color:var(--dim);border-radius:50%}
+.sound:active{background:rgba(255,255,255,.07)}
+.stage{position:relative;flex:1 1 auto;min-height:0;margin-top:8px}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transform:translateY(12px);
+  pointer-events:none;transition:opacity .22s ease,transform .3s cubic-bezier(.2,.8,.25,1);
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.on{opacity:1;transform:none;pointer-events:auto}
+.screen.center{justify-content:center}
+.spacer{flex:1 1 auto;min-height:10px}
+h1{margin:0;font-size:clamp(29px,8.4vw,38px);line-height:1.08;letter-spacing:-.026em;font-weight:760}
+h2{margin:0;font-size:clamp(22px,6.4vw,29px);line-height:1.16;letter-spacing:-.02em;font-weight:730}
+p{margin:0;font-size:16px;line-height:1.5;color:var(--muted)}
+.eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);font-weight:680}
+.hint{font-size:13px;color:var(--dim);line-height:1.45}
+.btn{width:100%;min-height:58px;border:0;border-radius:19px;padding:16px 20px;font-family:inherit;
+  font-size:17px;font-weight:700;letter-spacing:-.01em;color:#1b1017;
+  background:linear-gradient(135deg,var(--accent) 0,var(--accent-2) 100%);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .12s ease,filter .12s ease;box-shadow:0 12px 32px -14px rgba(255,138,91,.75)}
+.btn:active{transform:scale(.975);filter:brightness(1.06)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:650}
+.btn.ghost:active{background:var(--card2)}
+.btn.small{min-height:48px;font-size:15px;border-radius:15px;padding:12px 16px}
+.btn[disabled]{opacity:.38;pointer-events:none}
+.row{display:flex;gap:10px}
+.row>*{flex:1 1 0}
+</style>
+<style>
+/* inputs */
+.field{margin-top:14px}
+.field label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:650;margin-bottom:8px}
+.field input{width:100%;height:56px;border-radius:16px;background:var(--card);border:1px solid var(--line);
+  color:var(--ink);font-family:inherit;font-size:17px;font-weight:600;padding:0 16px;outline:none}
+.field input::placeholder{color:rgba(255,245,236,.28);font-weight:500}
+.field input:focus{border-color:rgba(255,138,91,.55);background:rgba(255,255,255,.075)}
+/* options */
+.opts{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+.opt{width:100%;min-height:60px;text-align:left;display:flex;align-items:center;gap:13px;padding:14px 16px;
+  border-radius:17px;background:var(--card);border:1px solid var(--line);color:var(--ink);
+  font-family:inherit;font-size:16px;font-weight:560;line-height:1.3;
+  transition:transform .1s ease,background .16s ease,border-color .16s ease}
+.opt:active{transform:scale(.985);background:var(--card2)}
+.opt .k{flex:0 0 26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:12.5px;font-weight:700;color:var(--dim);background:rgba(255,255,255,.07)}
+.opt.picked{border-color:var(--accent);background:rgba(255,138,91,.14)}
+.opt.picked .k{background:var(--accent);color:#1b1017}
+.opt.right{border-color:rgba(123,224,163,.6);background:rgba(123,224,163,.12)}
+.opt.right .k{background:var(--good);color:#0d1a12}
+.opt.wrong{border-color:rgba(255,128,149,.5);background:rgba(255,128,149,.10)}
+.opt.wrong .k{background:var(--bad);color:#22090f}
+.opt .tick{margin-left:auto;font-size:15px;color:var(--good);opacity:0;transition:opacity .2s}
+.opt.right .tick{opacity:1}
+/* progress */
+.bar{height:4px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden;margin:2px 0 22px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  transition:width .34s cubic-bezier(.2,.8,.25,1)}
+.qmeta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pill{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);
+  background:rgba(255,138,91,.13);border:1px solid rgba(255,138,91,.25);padding:5px 10px;border-radius:99px}
+.pill.alt{color:#A9C7FF;background:rgba(169,199,255,.12);border-color:rgba(169,199,255,.25)}
+.qtext{font-size:clamp(21px,5.9vw,27px);line-height:1.22;letter-spacing:-.02em;font-weight:730;margin-top:4px}
+/* hero bits */
+.avatar{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-weight:750;color:#1b1017;margin:0 auto 18px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 14px 40px -16px rgba(255,138,91,.85)}
+.avatar.b{background:linear-gradient(135deg,#9B8CFF,#6FC6FF);box-shadow:0 14px 40px -16px rgba(120,140,255,.85)}
+.center-txt{text-align:center}
+.stack{display:flex;flex-direction:column;gap:12px}
+/* score */
+.score{display:flex;align-items:baseline;justify-content:center;gap:4px;margin:6px 0 2px}
+.score b{font-size:clamp(56px,17vw,76px);line-height:1;letter-spacing:-.045em;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.score span{font-size:20px;font-weight:650;color:var(--dim)}
+.verdict{font-size:clamp(19px,5.2vw,23px);line-height:1.3;font-weight:730;letter-spacing:-.015em;margin-top:8px}
+.sub{font-size:14.5px;line-height:1.5;color:var(--muted);margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px}
+.breakdown{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.bd{border-radius:15px;background:var(--card);border:1px solid var(--line);padding:13px 14px}
+.bd .q{font-size:13.5px;font-weight:650;line-height:1.35;color:rgba(255,245,236,.85)}
+.bd .a{display:flex;gap:14px;margin-top:8px;font-size:12.5px;line-height:1.35;color:var(--muted)}
+.bd .a i{font-style:normal;color:var(--dim);display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.bd.hit{border-color:rgba(123,224,163,.28);background:rgba(123,224,163,.07)}
+.bd.miss{border-color:rgba(255,128,149,.22);background:rgba(255,128,149,.055)}
+.tag{font-size:10.5px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:99px}
+.tag.hit{color:var(--good);background:rgba(123,224,163,.14)}
+.tag.miss{color:var(--bad);background:rgba(255,128,149,.14)}
+.sechead{display:flex;align-items:center;justify-content:space-between;margin:22px 0 2px}
+/* share */
+#shareWrap{margin-top:16px;display:none}
+#shareImg{width:100%;height:auto;display:block;border-radius:18px;border:1px solid var(--line)}
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translate(-50%,20px);
+  background:rgba(255,245,236,.95);color:#1b1017;font-size:14px;font-weight:650;padding:11px 18px;border-radius:99px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .25s;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-height:640px){
+  h1{font-size:27px}.opt{min-height:54px;padding:12px 15px;font-size:15.5px}
+  .avatar{width:62px;height:62px;font-size:25px;margin-bottom:12px}
+  .btn{min-height:54px}
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <header class="brand">
+    <div class="mark" id="brandMark"><span class="dot"></span><span class="word" id="brandWord">Two of Us</span></div>
+    <button class="sound" id="soundBtn" aria-label="Sound">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path id="spkPath" d="M11 5 6 9H3v6h3l5 4V5z"/><path id="wavePath" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+      </svg>
+    </button>
+  </header>
+  <main class="stage" id="stage"></main>
+</div>
+<div id="toast"></div>
+<script>
+(function(){
+"use strict";
+/* ---------- config / white-label ---------- */
+var P = new URLSearchParams(location.search);
+var CFG = {
+  brand: (P.get('brand') || 'Two of Us').slice(0,26),
+  logo:  P.get('logo') || '',
+  accent: P.get('accent') || ''
+};
+if(CFG.accent && /^[0-9a-fA-F]{6}$/.test(CFG.accent.replace('#',''))){
+  var hex = '#' + CFG.accent.replace('#','');
+  document.documentElement.style.setProperty('--accent', hex);
+}
+(function brand(){
+  var w = document.getElementById('brandWord'), m = document.getElementById('brandMark');
+  if(CFG.logo){
+    var img = document.createElement('img');
+    img.alt = CFG.brand; img.src = CFG.logo;
+    img.onerror = function(){ w.textContent = CFG.brand; img.remove(); };
+    m.innerHTML = ''; m.appendChild(img);
+    w = document.createElement('span'); w.className='word'; w.textContent = CFG.brand;
+    m.appendChild(w);
+  } else { w.textContent = CFG.brand; }
+  document.title = CFG.brand + ' · How well do you know each other?';
+})();
+
+/* ---------- question pool ---------- */
+var POOL = [
+  {q:'Your perfect free Saturday looks like...', o:['Sleeping in, then food','Out somewhere new','Movie marathon at home',"Anything, as long as they're there"]},
+  {q:'The chore you quietly hope someone else does', o:['Dishes','Laundry','Cleaning the bathroom','I do everything, obviously']},
+  {q:'The first thing you notice about a person', o:['Their smile','Their voice','Their shoes','Their energy']},
+  {q:'Your last-meal order, no hesitation', o:["Amma's biryani",'Chaat. All of it.','Anything with cheese',"Whatever they're having"]},
+  {q:'Phone at 2% and no charger. You...', o:['Airplane mode, survive','Text them first','Panic quietly','Borrow their charger']},
+  {q:'In a disagreement, you are the one who...', o:['Goes quiet','Wants to sort it now','Cracks a joke','Brings snacks as a truce']},
+  {q:'Your love language, honestly', o:['Memes at 1am','Feeding them','Random hugs','Boring errands together']},
+  {q:'Whose family would you win over faster?', o:['Mine, easily','Theirs, no contest','Both of us are nervous','Families already love me']},
+  {q:'The emoji you send them most', o:['\u2764\uFE0F','\uD83D\uDE02','\uD83D\uDE44','\uD83D\uDC4D']},
+  {q:'The best gift from them would be...', o:['Something I mentioned once','A surprise trip','A handwritten note','Food. Always food.']},
+  {q:'The thing you would never say out loud', o:['I check when they were last online','I rehearse arguments in the shower','I have a folder of their photos','I like their friends more']},
+  {q:'A surprise free hour together. You would...', o:['Nap','Go for a walk','Eat something','Talk about nothing']}
+];
+var NQ = 8;
+
+/* ---------- state ---------- */
+var S = {a:'', b:'', qs:[], round:1, i:0, self:[], guess:[], r1:null, r2:null, done:false};
+var stage = document.getElementById('stage');
+
+/* ---------- tiny helpers ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pick(pool,n){
+  var a = pool.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a.slice(0,n);
+}
+function shuffleOpts(q){
+  var idx = q.o.map(function(_,i){return i;});
+  for(var i=idx.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=idx[i];idx[i]=idx[j];idx[j]=t;}
+  return {q:q.q, o:idx.map(function(k){return q.o[k];}), raw:idx.map(function(k){return q.o[k];})};
+}
+function vibrate(p){ try{ if(navigator.vibrate && soundOn) navigator.vibrate(p); }catch(e){} }
+
+/* ---------- audio ---------- */
+var actx=null, soundOn = localStorage.getItem('kq_sound')!=='0';
+function tone(freq,dur,type,vol){
+  if(!soundOn) return;
+  try{
+    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended') actx.resume();
+    var o=actx.createOscillator(), g=actx.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(0,actx.currentTime);
+    g.gain.linearRampToValueAtTime(vol||0.07,actx.currentTime+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+(dur||0.12));
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+(dur||0.12)+0.02);
+  }catch(e){}
+}
+function sTap(){ tone(520,0.07,'sine',0.05); }
+function sHit(){ tone(660,0.09,'triangle',0.06); setTimeout(function(){tone(880,0.12,'triangle',0.05);},70); }
+function sMiss(){ tone(300,0.14,'sine',0.05); }
+function sEnd(){ [523,659,784].forEach(function(f,i){ setTimeout(function(){ tone(f,0.22,'triangle',0.055); }, i*110); }); }
+var sBtn = document.getElementById('soundBtn');
+function paintSound(){
+  var spk=document.getElementById('spkPath'), wv=document.getElementById('wavePath');
+  if(!spk) return;
+  wv.style.opacity = soundOn? '1':'0';
+  spk.style.opacity = soundOn? '1':'.45';
+  sBtn.style.color = soundOn? 'rgba(255,245,236,.45)':'rgba(255,245,236,.22)';
+}
+paintSound();
+sBtn.addEventListener('click', function(){
+  soundOn = !soundOn; localStorage.setItem('kq_sound', soundOn?'1':'0');
+  paintSound(); if(soundOn) sTap();
+});
+
+/* ---------- toast ---------- */
+var toastEl = document.getElementById('toast'), toastT=null;
+function toast(msg){
+  toastEl.textContent = msg; toastEl.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(function(){ toastEl.classList.remove('on'); }, 1900);
+}
+
+/* ---------- render ---------- */
+function show(html){
+  stage.innerHTML = '<section class="screen">'+html+'</section>';
+  var el = stage.firstChild;
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add('on'); }); });
+  el.scrollTop = 0;
+  return el;
+}
+function btn(label, id, cls){
+  return '<button class="btn '+(cls||'')+'" id="'+id+'">'+esc(label)+'</button>';
+}
+function initials(n){ return (n||'?').trim().charAt(0).toUpperCase() || '?'; }
+/* ---------- screens ---------- */
+function screenHome(){
+  var html =
+    '<div class="spacer"></div>'+
+    '<div class="center-txt">'+
+      '<div class="eyebrow" style="margin-bottom:14px">Two rounds &middot; eight questions each</div>'+
+      '<h1>How well do you<br>know each other?</h1>'+
+      '<p style="margin-top:14px">One phone, passed back and forth. Answer about yourself, then guess each other. About three minutes.</p>'+
+    '</div>'+
+    '<div style="margin-top:26px">'+
+      '<div class="field"><label>Your name</label><input id="inA" maxlength="14" autocomplete="off" placeholder="e.g. Aditi" value="'+esc(S.a)+'"></div>'+
+      '<div class="field"><label>Their name</label><input id="inB" maxlength="14" autocomplete="off" placeholder="e.g. Rahul" value="'+esc(S.b)+'"></div>'+
+    '</div>'+
+    '<div class="spacer"></div>'+
+    '<div class="stack" style="margin-top:22px">'+
+      btn('Start','go')+
+      '<div class="hint center-txt">No accounts. No scores sent anywhere. Just the two of you.</div>'+
+    '</div>';
+  var el = show(html);
+  var inA=el.querySelector('#inA'), inB=el.querySelector('#inB');
+  el.querySelector('#go').addEventListener('click', function(){
+    S.a = (inA.value||'').trim() || 'Player 1';
+    S.b = (inB.value||'').trim() || 'Player 2';
+    if(S.a.toLowerCase()===S.b.toLowerCase()) S.b = S.b + ' 2';
+    startGame();
+  });
+  [inA,inB].forEach(function(inp){
+    inp.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); el.querySelector('#go').click(); } });
+  });
+}
+
+function startGame(){
+  sTap();
+  S.qs = pick(POOL, NQ).map(shuffleOpts);
+  S.round = 1; S.i = 0;
+  S.r1 = {self:[], guess:[]};
+  S.r2 = {self:[], guess:[]};
+  screenIntro();
+}
+
+function screenIntro(){
+  var r = S.round;
+  var answering = r===1 ? S.a : S.b;
+  var other = r===1 ? S.b : S.a;
+  var html =
+    '<div class="spacer"></div>'+
+    '<div class="center-txt">'+
+      '<div class="avatar'+(r===2?' b':'')+'">'+esc(initials(answering))+'</div>'+
+      '<div class="eyebrow">Round '+r+' of 2</div>'+
+      '<h2 style="margin-top:8px">'+esc(answering)+', answer for yourself</h2>'+
+      '<p style="margin-top:12px">Eight quick questions about you. '+esc(other)+' is not looking, promise.</p>'+
+    '</div>'+
+    '<div class="spacer"></div>'+
+    '<div class="stack" style="margin-top:22px">'+ btn("I'm "+answering+', ready','go') +'</div>';
+  var el = show(html);
+  el.querySelector('#go').addEventListener('click', function(){ sTap(); S.i=0; screenQ('self'); });
+}
+
+function screenQ(mode){
+  var q = S.qs[S.i];
+  var answering = S.round===1 ? S.a : S.b;
+  var guesser = S.round===1 ? S.b : S.a;
+  var who = mode==='self' ? answering : guesser;
+  var title = mode==='self' ? 'About you' : 'What did '+esc(answering)+' pick?';
+  var pct = Math.round((S.i/S.qs.length)*100);
+  var opts = q.o.map(function(o,k){
+    return '<button class="opt" data-k="'+k+'"><span class="k">'+'ABCD'[k]+'</span><span>'+esc(o)+'</span><span class="tick">&#10003;</span></button>';
+  }).join('');
+  var html =
+    '<div class="qmeta">'+
+      '<div style="display:flex;align-items:center;gap:8px">'+
+        (S.i>0?'<button class="sound" id="back" style="position:static;transform:none;width:30px;height:30px;margin-left:-6px" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>':'')+
+        '<span class="eyebrow">'+(S.i+1)+' of '+S.qs.length+'</span>'+
+      '</div>'+
+      '<span class="pill'+(mode==='guess'?' alt':'')+'">'+title+'</span>'+
+    '</div>'+
+    '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+    '<div class="qtext">'+esc(q.q)+'</div>'+
+    '<div class="opts" id="opts">'+opts+'</div>'+
+    '<div class="spacer"></div>';
+  var el = show(html);
+  var wrap = el.querySelector('#opts'), locked=false;
+  wrap.addEventListener('click', function(e){
+    var b = e.target.closest('.opt'); if(!b || locked) return;
+    locked = true;
+    var k = +b.dataset.k;
+    b.classList.add('picked');
+    var store = S.round===1 ? S.r1 : S.r2;
+    store[mode][S.i] = q.o[k];
+    vibrate(8); sTap();
+    setTimeout(function(){
+      S.i++;
+      if(S.i >= S.qs.length){ S.i = 0; afterSet(mode); }
+      else screenQ(mode);
+    }, 170);
+  });
+  var back = el.querySelector('#back');
+  if(back) back.addEventListener('click', function(){
+    if(locked) return;
+    var store = S.round===1 ? S.r1 : S.r2;
+    S.i = Math.max(0, S.i-1);
+    store[mode][S.i] = null;
+    sTap(); screenQ(mode);
+  });
+}
+
+function afterSet(mode){
+  if(mode==='self'){
+    screenHandover();
+  } else {
+    if(S.round===1){ screenRoundEnd(1); } else { screenResult(); }
+  }
+}
+
+function screenHandover(){
+  var answering = S.round===1 ? S.a : S.b;
+  var guesser = S.round===1 ? S.b : S.a;
+  var html =
+    '<div class="spacer"></div>'+
+    '<div class="center-txt">'+
+      '<div class="avatar b">'+esc(initials(guesser))+'</div>'+
+      '<div class="eyebrow">Pass the phone</div>'+
+      '<h2 style="margin-top:8px">'+esc(guesser)+', your turn</h2>'+
+      '<p style="margin-top:12px">Guess what '+esc(answering)+' picked. Eight questions, same ones. Go with your gut.</p>'+
+    '</div>'+
+    '<div class="spacer"></div>'+
+    '<div class="stack" style="margin-top:22px">'+ btn("I'm "+guesser+', guessing','go') +'</div>';
+  var el = show(html);
+  el.querySelector('#go').addEventListener('click', function(){ sTap(); S.i=0; screenQ('guess'); });
+}
+
+function matchesOf(round){
+  var st = round===1 ? S.r1 : S.r2, n=0;
+  for(var i=0;i<S.qs.length;i++){ if(st.self[i] && st.self[i]===st.guess[i]) n++; }
+  return n;
+}
+
+function screenRoundEnd(round){
+  var n = matchesOf(round), total = S.qs.length;
+  var answering = round===1 ? S.a : S.b;
+  var guesser = round===1 ? S.b : S.a;
+  var line = n===total ? 'Every single one. Show off.' :
+             n>=total-2 ? 'Very close. One or two slipped past.' :
+             n>=total/2 ? 'Halfway there. There is room to argue.' :
+             'Rough round. Round two is your comeback.';
+  sHit();
+  var html =
+    '<div class="spacer"></div>'+
+    '<div class="center-txt">'+
+      '<div class="eyebrow">End of round '+round+'</div>'+
+      '<div class="score"><b>'+n+'</b><span>/'+total+'</span></div>'+
+      '<div class="verdict">'+esc(guesser)+' knows '+esc(answering)+' that well</div>'+
+      '<p class="sub">'+esc(line)+'</p>'+
+    '</div>'+
+    '<div class="spacer"></div>'+
+    '<div class="stack" style="margin-top:22px">'+
+      btn(round===1 ? 'Round 2: '+S.b+"'s turn" : 'See the result','go')+
+    '</div>';
+  var el = show(html);
+  el.querySelector('#go').addEventListener('click', function(){
+    sTap();
+    if(round===1){ S.round = 2; S.i=0; screenIntro(); }
+    else screenResult();
+  });
+}
+function verdictFor(n,total){
+  var p = n/total;
+  if(n===total) return {t:'Perfect score. Frankly suspicious.', s:'Either you are the same person or someone has been studying.'};
+  if(p>=0.8) return {t:'Dangerously in sync.', s:'You finish each other\'s sentences and it shows.'};
+  if(p>=0.6) return {t:'Solidly matched.', s:'You know the big things. The small things are still a nice surprise.'};
+  if(p>=0.35) return {t:'Plenty of surprises left.', s:'That is the fun part. Now you have something to talk about.'};
+  return {t:'Two strangers, great chemistry.', s:'Honestly? Excellent first-date material.'};
+}
+
+function breakdownHTML(onlyMisses){
+  var out = '';
+  for(var r=1;r<=2;r++){
+    var st = r===1 ? S.r1 : S.r2;
+    var answering = r===1 ? S.a : S.b;
+    var guesser = r===1 ? S.b : S.a;
+    var rows = '';
+    for(var i=0;i<S.qs.length;i++){
+      var a = st.self[i], g = st.guess[i];
+      if(!a || !g) continue;
+      var hit = a===g;
+      if(onlyMisses && hit) continue;
+      rows += '<div class="bd '+(hit?'hit':'miss')+'">'+
+        '<div style="display:flex;gap:10px;align-items:flex-start">'+
+          '<div class="q" style="flex:1">'+esc(S.qs[i].q)+'</div>'+
+          '<span class="tag '+(hit?'hit':'miss')+'">'+(hit?'matched':'differed')+'</span>'+
+        '</div>'+
+        '<div class="a">'+
+          '<div style="flex:1"><i>'+esc(answering)+' said</i>'+esc(a)+'</div>'+
+          '<div style="flex:1"><i>'+esc(guesser)+' guessed</i>'+esc(g)+'</div>'+
+        '</div></div>';
+    }
+    if(!rows) continue;
+    out += '<div class="sechead"><span class="eyebrow">Round '+r+'</span><span class="hint">'+esc(guesser)+' guessing '+esc(answering)+'</span></div>'+
+           '<div class="breakdown">'+rows+'</div>';
+  }
+  return out || '<p class="hint" style="margin-top:12px">Every answer matched. Nothing to argue about.</p>';
+}
+
+function screenResult(){
+  var total = S.qs.length*2;
+  var n1 = matchesOf(1), n2 = matchesOf(2), n = n1+n2;
+  var v = verdictFor(n,total);
+  sEnd();
+  var html =
+    '<div class="center-txt" style="margin-top:6px">'+
+      '<div class="eyebrow">'+esc(S.a)+' + '+esc(S.b)+'</div>'+
+      '<div class="score"><b>'+n+'</b><span>/'+total+'</span></div>'+
+      '<div class="verdict">'+esc(v.t)+'</div>'+
+      '<p class="sub">'+esc(v.s)+'</p>'+
+    '</div>'+
+    '<div class="row" style="margin-top:18px;gap:8px">'+
+      '<div class="card center-txt" style="padding:12px 8px"><div style="font-size:19px;font-weight:750">'+n1+'/8</div><div class="hint" style="margin-top:2px">'+esc(S.b)+' on '+esc(S.a)+'</div></div>'+
+      '<div class="card center-txt" style="padding:12px 8px"><div style="font-size:19px;font-weight:750">'+n2+'/8</div><div class="hint" style="margin-top:2px">'+esc(S.a)+' on '+esc(S.b)+'</div></div>'+
+    '</div>'+
+    '<div id="shareWrap"><div class="sechead"><span class="eyebrow">Shareable card</span><span class="hint">Long-press to save</span></div>'+
+      '<img id="shareImg" alt="Result card">'+
+      '<div class="row" style="margin-top:10px;gap:8px">'+
+        '<button class="btn ghost small" id="saveCard">Save image</button>'+
+        '<button class="btn ghost small" id="shareCard">Share</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="sechead"><span class="eyebrow">Where you differed</span><button class="btn ghost small" id="toggleAll" style="width:auto;min-height:34px;padding:6px 12px;font-size:12.5px;border-radius:11px">Show all</button></div>'+
+    '<div id="bdWrap">'+breakdownHTML(true)+'</div>'+
+    '<div class="stack" style="margin-top:22px;padding-bottom:8px">'+
+      btn('Play again with new questions','again')+
+      btn('Change players','change','ghost')+
+    '</div>';
+  var el = show(html);
+  var showingAll = false;
+  el.querySelector('#toggleAll').addEventListener('click', function(){
+    showingAll = !showingAll;
+    this.textContent = showingAll ? 'Only differences' : 'Show all';
+    el.querySelector('#bdWrap').innerHTML = breakdownHTML(!showingAll);
+    sTap();
+  });
+  el.querySelector('#again').addEventListener('click', function(){ sTap(); startGame(); });
+  el.querySelector('#change').addEventListener('click', function(){ sTap(); screenHome(); });
+
+  var card = buildCard(n, total, n1, n2, v);
+  var url = card.toDataURL('image/png');
+  var img = el.querySelector('#shareImg');
+  img.src = url;
+  el.querySelector('#shareWrap').style.display = 'block';
+  el.querySelector('#saveCard').addEventListener('click', function(){
+    var a = document.createElement('a');
+    a.href = url; a.download = 'two-of-us-' + n + 'of' + total + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Card saved to your downloads');
+  });
+  el.querySelector('#shareCard').addEventListener('click', function(){
+    card.toBlob(function(blob){
+      if(!blob) return;
+      var file = new File([blob], 'two-of-us.png', {type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:'How well do you know each other?'}).catch(function(){});
+      } else {
+        toast('Long-press the card to save it');
+      }
+    }, 'image/png');
+  });
+}
+
+/* ---------- share card on canvas ---------- */
+function wrapLines(ctx, text, maxW){
+  var words = String(text).split(' '), lines = [], line = '';
+  for(var i=0;i<words.length;i++){
+    var test = line ? line+' '+words[i] : words[i];
+    if(ctx.measureText(test).width > maxW && line){ lines.push(line); line = words[i]; }
+    else line = test;
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+function buildCard(n, total, n1, n2, v){
+  var W=1080, H=1350, c=document.createElement('canvas');
+  c.width=W; c.height=H;
+  var x=c.getContext('2d');
+  var accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#FF8A5B';
+  var g = x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#1b1020'); g.addColorStop(1,'#140d16');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  var r1 = x.createRadialGradient(W/2,-140,0,W/2,-140,760);
+  r1.addColorStop(0,'rgba(74,36,64,.95)'); r1.addColorStop(1,'rgba(74,36,64,0)');
+  x.fillStyle=r1; x.fillRect(0,0,W,H);
+  var r2 = x.createRadialGradient(W*0.92,H*1.02,0,W*0.92,H*1.02,620);
+  r2.addColorStop(0,'rgba(90,44,34,.9)'); r2.addColorStop(1,'rgba(90,44,34,0)');
+  x.fillStyle=r2; x.fillRect(0,0,W,H);
+  x.textAlign='center';
+  // brand
+  x.fillStyle='rgba(255,245,236,.62)';
+  x.font='600 26px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillText(CFG.brand.toUpperCase().split('').join(' '), W/2, 108);
+  // names
+  x.fillStyle='rgba(255,245,236,.92)';
+  x.font='700 40px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillText(S.a+'  +  '+S.b, W/2, 196);
+  // score
+  var sg = x.createLinearGradient(W/2-260,0,W/2+260,0);
+  sg.addColorStop(0,accent); sg.addColorStop(1,'#FFC46B');
+  x.fillStyle=sg;
+  x.font='800 300px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillText(String(n), W/2-40, 560);
+  x.fillStyle='rgba(255,245,236,.42)';
+  x.font='700 90px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillText('/'+total, W/2+150, 560);
+  // label
+  x.fillStyle='rgba(255,245,236,.5)';
+  x.font='600 28px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillText('ANSWERS MATCHED', W/2, 640);
+  // verdict
+  x.fillStyle='rgba(255,245,236,.96)';
+  x.font='700 54px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  var vl = wrapLines(x, v.t, W-190);
+  var y = 760;
+  for(var i=0;i<vl.length;i++){ x.fillText(vl[i], W/2, y); y+=66; }
+  x.fillStyle='rgba(255,245,236,.62)';
+  x.font='500 34px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  var sl = wrapLines(x, v.s, W-240);
+  y += 12;
+  for(var j=0;j<sl.length;j++){ x.fillText(sl[j], W/2, y); y+=48; }
+  // per round
+  y = 1090;
+  x.fillStyle='rgba(255,245,236,.55)';
+  x.font='600 28px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillText(S.b+' on '+S.a+'   '+n1+'/8      ·      '+S.a+' on '+S.b+'   '+n2+'/8', W/2, y);
+  // footer
+  x.fillStyle='rgba(255,245,236,.30)';
+  x.font='600 24px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+  x.fillText('PASS THE PHONE  ·  HOW WELL DO YOU KNOW EACH OTHER?', W/2, H-70);
+  return c;
+}
+
+/* ---------- boot ---------- */
+screenHome();
+window.addEventListener('load', function(){
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+});
+})();
+</script>
+</body>
+</html>
